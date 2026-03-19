@@ -1,7 +1,5 @@
 # wptom — Web Page To Markdown
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template)
-
 > **Recommended deployment** — use [Azure Developer CLI](https://aka.ms/azd):
 >
 > ```bash
@@ -28,6 +26,7 @@ A self-contained tool that takes a URL as input, extracts the main content, conv
 
 - Python 3.11+
 - Git installed and in PATH
+- Docker
 - A [GitHub Personal Access Token](https://github.com/settings/tokens) with `repo` scope
 
 ## Installation
