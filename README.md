@@ -32,21 +32,42 @@ A self-contained tool that takes a URL as input, extracts the main content, conv
 
 ## Installation
 
+### Quick deploy (no Python needed)
+
+If you just want to deploy to Azure, you only need [Azure Developer CLI](https://aka.ms/azd):
+
 ```bash
-# Clone the project
-git clone <repo-url> && cd wptom1
+git clone https://github.com/jlou07/wptom && cd wptom
+azd auth login
+azd up
+```
 
-# Create virtual environment
-python -m venv .venv
-.venv\Scripts\activate     # Windows
-# source .venv/bin/activate  # Linux/macOS
+That's it — Docker handles everything.
 
-# Install
+### Local development
+
+```bash
+git clone https://github.com/jlou07/wptom
+cd wptom
+```
+
+**Windows (PowerShell):**
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
+```
 
-# Configure git (required for commits)
-git config --global user.email "you@example.com"
-git config --global user.name "Your Name"
+> **`py` not recognized?** Install Python from [python.org](https://www.python.org/downloads/)
+> and **check "Add Python to PATH"** during setup.
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
 ```
 
 ## Configuration
