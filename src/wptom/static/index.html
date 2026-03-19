@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>wptom — Web Page To Markdown</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface2: #242836;
+            --border: #2e3345;
+            --accent: #0078d4;
+            --accent-hover: #1a8fe8;
+            --accent-secondary: #50e6ff;
+            --text: #e4e6f0;
+            --text-muted: #8b8fa3;
+            --success: #34d399;
+            --error: #f87171;
+            --warning: #fbbf24;
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── Header ──────────────────────────────── */
+        header {
+            padding: 24px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        header .logo {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        header .tagline {
+            color: var(--text-muted);
+            font-size: 14px;
+            flex: 1;
+        }
+        header .author-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 13px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        header .author-link:hover {
+            border-color: var(--accent);
+            color: var(--text);
+            background: var(--surface2);
+        }
+        header .author-link svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        /* ── Main layout ─────────────────────────── */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            gap: 0;
+        }
+
+        @media (max-width: 900px) {
+            main { grid-template-columns: 1fr; }
+        }
+
+        /* ── Left panel: Form ────────────────────── */
+        .panel-form {
+            padding: 32px;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            max-height: calc(100vh - 80px);
+        }
+
+        .panel-form h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .field input, .field select, .field textarea {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .field input::placeholder { color: var(--text-muted); }
+        .field .hint {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .row { display: flex; gap: 12px; }
+        .row .field { flex: 1; }
+
+        /* Toggle switch */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+        }
+        .toggle-row span { font-size: 14px; }
+        .toggle {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle .slider {
+            position: absolute;
+            inset: 0;
+            background: var(--surface2);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .toggle .slider::before {
+            content: '';
+            position: absolute;
+            width: 18px; height: 18px;
+            left: 2px; top: 2px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            transition: transform 0.2s, background 0.2s;
+        }
+        .toggle input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+        .toggle input:checked + .slider::before { transform: translateX(20px); background: #fff; }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            width: 100%;
+        }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover { border-color: var(--accent); }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 8px; }
+        .btn-group .btn { flex: 1; }
+
+        /* ── Right panel: Output ─────────────────── */
+        .panel-output {
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            max-height: calc(100vh - 80px);
+        }
+
+        .panel-output h2 { font-size: 18px; font-weight: 600; }
+
+        /* Progress steps */
+        .steps { display: flex; flex-direction: column; gap: 2px; }
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .step.active { background: var(--surface2); }
+        .step.done { color: var(--success); }
+        .step.error { color: var(--error); }
+        .step-icon {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        .step.pending .step-icon { background: var(--surface2); color: var(--text-muted); }
+        .step.active .step-icon { background: var(--accent); color: #fff; animation: pulse 1.5s infinite; }
+        .step.done .step-icon { background: var(--success); color: #fff; }
+        .step.error .step-icon { background: var(--error); color: #fff; }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(108,99,255,0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(108,99,255,0); }
+        }
+
+        /* Preview */
+        .preview-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            min-height: 200px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .preview-box.empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        /* Result banner */
+        .result-banner {
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+        }
+        .result-banner.success { display: flex; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); }
+        .result-banner.error { display: flex; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); }
+        .result-banner a { color: var(--accent); text-decoration: none; font-weight: 600; }
+        .result-banner a:hover { text-decoration: underline; }
+
+        /* Empty state */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 60px 20px;
+        }
+        .empty-state .icon { font-size: 48px; opacity: 0.3; }
+        .empty-state p { max-width: 300px; font-size: 14px; line-height: 1.5; }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--surface);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .tab {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .tab.active { background: var(--accent); color: #fff; }
+        .tab:hover:not(.active) { color: var(--text); }
+
+        /* About card */
+        .about-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .about-card h3 {
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .about-card p {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+        .about-card ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 0;
+        }
+        .about-card li {
+            font-size: 13px;
+            color: var(--text);
+            padding-left: 20px;
+            position: relative;
+        }
+        .about-card li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            font-weight: 700;
+        }
+        .azure-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--accent-secondary);
+            background: rgba(80, 230, 255, 0.08);
+            border: 1px solid rgba(80, 230, 255, 0.15);
+            padding: 4px 12px;
+            border-radius: 16px;
+            width: fit-content;
+        }
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 4px 0;
+        }
+        .about-footer {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .about-footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .about-footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">wptom</div>
+    <div class="tagline">Web Page → Markdown → GitHub</div>
+    <a href="https://jlou.eu/" target="_blank" rel="noopener" class="author-link">
+        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        by JLou
+    </a>
+</header>
+
+<main>
+    <!-- ── Left: Form ──────────────────────────── -->
+    <div class="panel-form">
+        <h2>New conversion</h2>
+
+        <div class="field">
+            <label for="url">Source URL</label>
+            <input type="url" id="url" placeholder="https://example.com/article" required>
+            <div class="hint">The web page to convert to Markdown</div>
+        </div>
+
+        <div class="field">
+            <label for="repo_name">GitHub repository name</label>
+            <input type="text" id="repo_name" placeholder="my-article-doc" required>
+            <div class="hint">Will be created on your GitHub account</div>
+        </div>
+
+        <div class="field">
+            <label for="github_token">GitHub Token</label>
+            <input type="password" id="github_token" placeholder="ghp_xxxx…">
+            <div class="hint">Personal Access Token with <code>repo</code> scope. Optional in dry-run mode.</div>
+        </div>
+
+        <div class="row">
+            <div class="field">
+                <label for="target_lang">Target language</label>
+                <select id="target_lang">
+                    <option value="fr" selected>🇫🇷 Français</option>
+                    <option value="en">🇬🇧 English</option>
+                    <option value="es">🇪🇸 Español</option>
+                    <option value="de">🇩🇪 Deutsch</option>
+                    <option value="it">🇮🇹 Italiano</option>
+                    <option value="pt">🇵🇹 Português</option>
+                    <option value="nl">🇳🇱 Nederlands</option>
+                    <option value="ja">🇯🇵 日本語</option>
+                    <option value="zh-CN">🇨🇳 中文</option>
+                    <option value="ko">🇰🇷 한국어</option>
+                    <option value="ar">🇸🇦 العربية</option>
+                    <option value="ru">🇷🇺 Русский</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="toggle-row">
+            <span>Private repository</span>
+            <label class="toggle">
+                <input type="checkbox" id="private">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="toggle-row">
+            <span>Dry Run mode <span style="color: var(--text-muted); font-size:12px">(local only, no push)</span></span>
+            <label class="toggle">
+                <input type="checkbox" id="dry_run" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" id="btn-convert" onclick="startConversion()">
+                🚀 Start conversion
+            </button>
+        </div>
+    </div>
+
+    <!-- ── Right: Output ─────────────────────────── -->
+    <div class="panel-output">
+
+        <!-- About / empty state (visible par défaut) -->
+        <div id="empty-state" style="display: flex; flex-direction: column; gap: 20px; padding-top: 8px;">
+            <div class="about-card">
+                <h3>🔄 What is wptom?</h3>
+                <p>
+                    <strong>wptom</strong> (Web Page To Markdown) is a tool that transforms any web page into a clean Markdown file, 
+                    ready to be published on GitHub. Perfect for archiving, translating or documenting web content.
+                </p>
+                <ul>
+                    <li>Smart content extraction (strips menus, ads, noise)</li>
+                    <li>HTML → clean, readable Markdown conversion</li>
+                    <li>Automatic image downloading &amp; path rewriting</li>
+                    <li>Built-in translation (12+ languages)</li>
+                    <li>Direct publishing to a GitHub repository</li>
+                    <li>Dry Run mode to preview without publishing</li>
+                </ul>
+                <hr class="divider">
+                <div class="about-footer">
+                    <span class="azure-badge">☁️ Powered by Azure</span>
+                    <span>·</span>
+                    <span>Built by <a href="https://jlou.eu/" target="_blank" rel="noopener">Jean-Loup Orgitello</a></span>
+                </div>
+            </div>
+
+            <div class="about-card">
+                <h3>⚡ How does it work?</h3>
+                <p>
+                    Paste a URL in the form, choose the target language and the desired GitHub repo name, 
+                    then start the conversion. You can follow the real-time progress step by step.
+                </p>
+                <p style="color: var(--text); font-size: 13px; background: var(--surface2); padding: 12px 16px; border-radius: 8px; border-left: 3px solid var(--accent);">
+                    💡 <strong>Tip:</strong> Enable <em>Dry Run</em> mode to test without a GitHub token!
+                </p>
+            </div>
+        </div>
+
+        <!-- Progress + result (masqué par défaut) -->
+        <div id="output-content" style="display: none;">
+            <h2>Progress</h2>
+
+            <div class="steps" id="steps">
+                <div class="step pending" data-step="scrape">
+                    <div class="step-icon">1</div>
+                    <span>Downloading page</span>
+                </div>
+                <div class="step pending" data-step="images">
+                    <div class="step-icon">2</div>
+                    <span>Downloading images</span>
+                </div>
+                <div class="step pending" data-step="convert">
+                    <div class="step-icon">3</div>
+                    <span>Converting to Markdown</span>
+                </div>
+                <div class="step pending" data-step="links">
+                    <div class="step-icon">4</div>
+                    <span>Rewriting links</span>
+                </div>
+                <div class="step pending" data-step="translate">
+                    <div class="step-icon">5</div>
+                    <span>Translation</span>
+                </div>
+                <div class="step pending" data-step="write">
+                    <div class="step-icon">6</div>
+                    <span>Writing files</span>
+                </div>
+                <div class="step pending" data-step="publish">
+                    <div class="step-icon">7</div>
+                    <span>Publishing to GitHub</span>
+                </div>
+            </div>
+
+            <div class="result-banner" id="result-banner">
+                <span id="result-text"></span>
+            </div>
+
+            <div style="margin-top: 8px;">
+                <div class="tabs">
+                    <button class="tab active" onclick="showTab('preview')">📝 Markdown Preview</button>
+                    <button class="tab" onclick="showTab('raw')">📋 Raw</button>
+                </div>
+            </div>
+
+            <div class="preview-box" id="preview-box">
+                <div class="empty" style="color: var(--text-muted); text-align: center; padding: 40px;">
+                    Waiting for conversion…
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    let currentTab = 'preview';
+    let markdownContent = '';
+    let currentWorkDir = '';
+
+    function showTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`.tab[onclick="showTab('${tab}')"]`).classList.add('active');
+        renderPreview();
+    }
+
+    function renderPreview() {
+        const box = document.getElementById('preview-box');
+        if (!markdownContent) {
+            box.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 40px;">Waiting for conversion…</div>';
+            return;
+        }
+        if (currentTab === 'raw') {
+            box.textContent = markdownContent;
+        } else {
+            // Simple markdown rendering (headings, bold, links, images, lists)
+            let html = markdownContent
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/^### (.+)$/gm, '<h3 style="margin:16px 0 8px;font-size:16px;color:var(--accent)">$1</h3>')
+                .replace(/^## (.+)$/gm, '<h2 style="margin:20px 0 8px;font-size:18px;color:var(--accent)">$1</h2>')
+                .replace(/^# (.+)$/gm, '<h1 style="margin:20px 0 12px;font-size:22px;color:var(--text)">$1</h1>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+            // Render images: ![alt](images/xxx) → <img> served via /files/ endpoint
+            html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function(match, alt, src) {
+                // Local images (images/...) served via our file endpoint
+                if (src.startsWith('images/') && currentWorkDir) {
+                    const imgUrl = `/files/${src}?work_dir=${encodeURIComponent(currentWorkDir)}`;
+                    return `<img src="${imgUrl}" alt="${alt}" style="max-width:100%;border-radius:8px;margin:12px 0">`;
+                }
+                // Remote images (http...)
+                if (src.startsWith('http')) {
+                    return `<img src="${src}" alt="${alt}" style="max-width:100%;border-radius:8px;margin:12px 0">`;
+                }
+                return match;
+            });
+
+            html = html
+                .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent)">$1</a>')
+                .replace(/^- (.+)$/gm, '<div style="padding-left:16px">• $1</div>')
+                .replace(/\n\n/g, '<br><br>')
+                .replace(/\n/g, '<br>');
+            box.innerHTML = html;
+        }
+    }
+
+    function resetSteps() {
+        document.querySelectorAll('.step').forEach(s => {
+            s.className = 'step pending';
+        });
+        markdownContent = '';
+        currentWorkDir = '';
+        renderPreview();
+        const banner = document.getElementById('result-banner');
+        banner.className = 'result-banner';
+        banner.style.display = 'none';
+    }
+
+    function setStep(name, state) {
+        const step = document.querySelector(`.step[data-step="${name}"]`);
+        if (step) step.className = `step ${state}`;
+    }
+
+    function handleSSEEvent(type, data) {
+        if (type === 'step') {
+            const allSteps = ['scrape', 'images', 'convert', 'links', 'translate', 'write', 'publish'];
+            const idx = allSteps.indexOf(data.step);
+            for (let i = 0; i < idx; i++) setStep(allSteps[i], 'done');
+            setStep(data.step, 'active');
+        } else if (type === 'preview') {
+            markdownContent = data.markdown;
+            currentWorkDir = data.work_dir || '';
+            renderPreview();
+        } else if (type === 'done') {
+            document.querySelectorAll('.step').forEach(s => {
+                if (s.classList.contains('active') || s.classList.contains('pending')) {
+                    if (data.dry_run && s.dataset.step === 'publish') {
+                        s.className = 'step pending';
+                        s.querySelector('span').textContent = 'Publishing to GitHub (skipped — dry-run)';
+                    } else {
+                        s.className = 'step done';
+                    }
+                }
+            });
+            const banner = document.getElementById('result-banner');
+            banner.className = 'result-banner success';
+            banner.style.display = 'flex';
+            const resultText = document.getElementById('result-text');
+            resultText.textContent = '';
+            resultText.appendChild(document.createTextNode('✅ ' + data.message));
+            if (data.repo_url) {
+                resultText.appendChild(document.createTextNode(' — '));
+                const link = document.createElement('a');
+                link.href = data.repo_url;
+                link.target = '_blank';
+                link.style.cssText = 'color:var(--accent);text-decoration:none;font-weight:600';
+                link.textContent = 'Open repository';
+                resultText.appendChild(link);
+            }
+        } else if (type === 'error_msg') {
+            const currentActive = document.querySelector('.step.active');
+            if (currentActive) currentActive.className = 'step error';
+            const banner = document.getElementById('result-banner');
+            banner.className = 'result-banner error';
+            banner.style.display = 'flex';
+            document.getElementById('result-text').textContent = '❌ ' + data.error;
+        }
+    }
+
+    async function startConversion() {
+        const url = document.getElementById('url').value.trim();
+        const repoName = document.getElementById('repo_name').value.trim();
+        const githubToken = document.getElementById('github_token').value.trim();
+        const targetLang = document.getElementById('target_lang').value;
+        const isPrivate = document.getElementById('private').checked;
+        const dryRun = document.getElementById('dry_run').checked;
+
+        if (!url) { alert('Please enter a URL.'); return; }
+        if (!repoName) { alert('Please enter a repository name.'); return; }
+        if (!dryRun && !githubToken) { alert('A GitHub token is required to publish. Enable Dry Run or enter a token.'); return; }
+
+        document.getElementById('empty-state').style.display = 'none';
+        document.getElementById('output-content').style.display = 'flex';
+        document.getElementById('output-content').style.flexDirection = 'column';
+        document.getElementById('output-content').style.gap = '20px';
+
+        const btn = document.getElementById('btn-convert');
+        btn.disabled = true;
+        btn.textContent = '⏳ Conversion in progress…';
+
+        resetSteps();
+
+        try {
+            const response = await fetch('/convert/stream', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    url, repo_name: repoName, github_token: githubToken,
+                    target_lang: targetLang, private: isPrivate, dry_run: dryRun
+                })
+            });
+            if (!response.ok) throw new Error('Server error: ' + response.status);
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+                const {done, value} = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, {stream: true});
+                const parts = buffer.split('\n\n');
+                buffer = parts.pop();
+                for (const part of parts) {
+                    if (!part.trim()) continue;
+                    let evtType = 'message', evtData = '';
+                    for (const line of part.split('\n')) {
+                        if (line.startsWith('event: ')) evtType = line.slice(7);
+                        else if (line.startsWith('data: ')) evtData = line.slice(6);
+                    }
+                    if (evtData) handleSSEEvent(evtType, JSON.parse(evtData));
+                }
+            }
+        } catch (err) {
+            const active = document.querySelector('.step.active');
+            if (active) active.className = 'step error';
+            const banner = document.getElementById('result-banner');
+            banner.className = 'result-banner error';
+            banner.style.display = 'flex';
+            document.getElementById('result-text').textContent = '❌ ' + err.message;
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🚀 Start conversion';
+        }
+    }
+</script>
+
+</body>
+</html>
