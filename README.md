@@ -2,117 +2,117 @@
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template)
 
-> **Déploiement recommandé** — utilisez [Azure Developer CLI](https://aka.ms/azd) :
+> **Recommended deployment** — use [Azure Developer CLI](https://aka.ms/azd):
 >
 > ```bash
 > azd auth login
 > azd up
 > ```
 
-Outil autonome qui prend une URL en entrée, extrait le contenu, le convertit en Markdown propre, traduit si nécessaire, et publie le résultat dans un nouveau repository GitHub.
+A self-contained tool that takes a URL as input, extracts the main content, converts it to clean Markdown, optionally translates it, and publishes the result as a new GitHub repository.
 
-## Fonctionnalités
+## Features
 
-- **Extraction intelligente** — Supprime menus, pubs, bruit via `readability-lxml`
-- **Conversion Markdown** — HTML → Markdown lisible avec `markdownify`
-- **Gestion des images** — Téléchargement local + réécriture des chemins
-- **Réécriture des liens** — Liens relatifs convertis en absolus
-- **Traduction** — Traduction automatique via Google Translate (gratuit)
-- **Publication GitHub** — Création automatique du repo + commit + push
-- **Mode Dry Run** — Génération locale sans push, pour validation
-- **API REST** — FastAPI avec endpoint `/convert`
-- **CLI** — Commande simple `wptom convert`
-- **Respect robots.txt** — Vérification avant chaque scraping
+- **Smart extraction** — Strips menus, ads, and noise via `readability-lxml`
+- **Markdown conversion** — HTML → readable Markdown with `markdownify`
+- **Image handling** — Downloads images locally and rewrites paths
+- **Link rewriting** — Relative links converted to absolute URLs
+- **Translation** — Automatic translation via Google Translate (free)
+- **GitHub publishing** — Auto-creates repo + commit + push
+- **Dry-run mode** — Generate locally without pushing, for review
+- **REST API** — FastAPI with `/convert` endpoint
+- **CLI** — Simple `wptom convert` command
+- **robots.txt compliance** — Checked before each scrape
 
-## Prérequis
+## Prerequisites
 
 - Python 3.11+
-- Git installé et dans le PATH
-- Un [Personal Access Token GitHub](https://github.com/settings/tokens) avec les scopes `repo`
+- Git installed and in PATH
+- A [GitHub Personal Access Token](https://github.com/settings/tokens) with `repo` scope
 
 ## Installation
 
 ```bash
-# Cloner le projet
+# Clone the project
 git clone <repo-url> && cd wptom1
 
-# Créer un environnement virtuel
+# Create virtual environment
 python -m venv .venv
 .venv\Scripts\activate     # Windows
 # source .venv/bin/activate  # Linux/macOS
 
-# Installer
+# Install
 pip install -e ".[dev]"
 
-# Configurer git (nécessaire pour les commits)
+# Configure git (required for commits)
 git config --global user.email "you@example.com"
 git config --global user.name "Your Name"
 ```
 
 ## Configuration
 
-Copier `.env.example` vers `.env` et renseigner votre token :
+Copy `.env.example` to `.env` and set your token:
 
 ```bash
 copy .env.example .env
-# Éditer .env et remplacer la valeur de GITHUB_TOKEN
+# Edit .env and set GITHUB_TOKEN
 ```
 
-Variables disponibles :
+Available variables:
 
-| Variable | Défaut | Description |
+| Variable | Default | Description |
 |---|---|---|
-| `GITHUB_TOKEN` | *(requis)* | Personal Access Token GitHub |
-| `TARGET_LANG` | `fr` | Langue cible par défaut |
-| `HTTP_TIMEOUT` | `30` | Timeout HTTP en secondes |
-| `HTTP_RETRIES` | `3` | Nombre de retries |
-| `LOG_LEVEL` | `INFO` | Niveau de log |
-| `TRANSLATION_PROVIDER` | `google` | Fournisseur de traduction |
+| `GITHUB_TOKEN` | *(required)* | GitHub Personal Access Token |
+| `TARGET_LANG` | `fr` | Default target language |
+| `HTTP_TIMEOUT` | `30` | HTTP timeout in seconds |
+| `HTTP_RETRIES` | `3` | Number of retries |
+| `LOG_LEVEL` | `INFO` | Log level |
+| `TRANSLATION_PROVIDER` | `google` | Translation provider |
 
-## Utilisation
+## Usage
 
 ### CLI
 
 ```bash
-# Conversion complète avec push GitHub
-wptom convert "https://example.com/article" --repo mon-doc --lang fr
+# Full conversion with GitHub push
+wptom convert "https://example.com/article" --repo my-doc --lang fr
 
-# Mode dry-run (génère localement sans push)
-wptom convert "https://example.com/article" --repo mon-doc --lang fr --dry-run
+# Dry-run mode (generate locally without push)
+wptom convert "https://example.com/article" --repo my-doc --lang fr --dry-run
 
-# Repository privé
-wptom convert "https://example.com/article" --repo mon-doc --private
+# Private repository
+wptom convert "https://example.com/article" --repo my-doc --private
 
-# Aide
+# Help
 wptom --help
 wptom convert --help
 ```
 
-### API REST
+### REST API
 
 ```bash
-# Démarrer le serveur
+# Start the server
 wptom serve
 
-# Ou directement
+# Or directly
 uvicorn wptom.api:app --reload
 ```
 
-Endpoint :
+Endpoint:
 
 ```bash
 curl -X POST http://localhost:8000/convert \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://example.com/article",
-    "repo_name": "mon-doc",
+    "repo_name": "my-doc",
     "target_lang": "fr",
     "private": false,
     "dry_run": true
   }'
 ```
 
-Health check : `GET /health`
+Health check: `GET /health`
 
 ### Docker
 
@@ -120,49 +120,49 @@ Health check : `GET /health`
 # Build
 docker build -t wptom .
 
-# Serveur API
+# API server
 docker run -p 8000:8000 -e GITHUB_TOKEN=ghp_xxx wptom
 
 # CLI
 docker run -e GITHUB_TOKEN=ghp_xxx wptom convert "https://example.com" --repo test --dry-run
 ```
 
-## Déploiement Azure (azd up)
+## Deploy to Azure (azd up)
 
-Le projet est prêt pour un déploiement en une commande via [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/).
+This project is ready for one-command deployment via [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/).
 
-**Ressources provisionnées** : Resource Group, Azure Container Registry, Container App Environment, Container App, Log Analytics workspace.
+**Provisioned resources**: Resource Group, Azure Container Registry, Container App Environment, Container App, Log Analytics workspace.
 
-### Prérequis
+### Prerequisites
 
-- [Azure Developer CLI](https://aka.ms/azd) installé
-- Un abonnement Azure actif
+- [Azure Developer CLI](https://aka.ms/azd) installed
+- An active Azure subscription
 
-### Lancement
+### Getting started
 
 ```bash
-# Se connecter à Azure
+# Log in to Azure
 azd auth login
 
-# Provisionner l'infra + build Docker + push ACR + déployer Container App
+# Provision infra + Docker build + ACR push + deploy Container App
 azd up
 ```
 
-`azd` vous demandera un nom d'environnement et une région Azure, puis s'occupe de tout :
+`azd` will prompt for an environment name and Azure region, then handles everything:
 
-1. Crée le Resource Group `rg-<env>`
-2. Crée l'ACR, le Container App Environment et le Log Analytics
-3. Build le Dockerfile et push l'image vers l'ACR
-4. Déploie la Container App avec l'image
+1. Creates the Resource Group `rg-<env>`
+2. Creates the ACR, Container App Environment, and Log Analytics workspace
+3. Builds the Dockerfile and pushes the image to ACR
+4. Deploys the Container App with the image
 
-L'URL de l'application est affichée à la fin dans `SERVICE_WEB_URL`.
+The application URL is displayed at the end as `SERVICE_WEB_URL`.
 
-### Commandes utiles
+### Useful commands
 
 ```bash
-azd deploy         # Re-déployer après un changement de code
-azd down           # Supprimer toutes les ressources Azure
-azd monitor        # Ouvrir les logs dans le portail
+azd deploy         # Re-deploy after code changes
+azd down           # Delete all Azure resources
+azd monitor        # Open logs in the Azure portal
 ```
 
 ## Tests
@@ -173,32 +173,32 @@ pytest -v --tb=short
 coverage run -m pytest && coverage report
 ```
 
-## Structure du projet
+## Project structure
 
 ```
 src/wptom/
 ├── __init__.py            # Version
 ├── api.py                 # FastAPI
-├── cli.py                 # CLI Typer
+├── cli.py                 # CLI (Typer)
 ├── config.py              # Configuration (.env)
-├── models.py              # Modèles Pydantic
-├── scraper.py             # Téléchargement + extraction
+├── models.py              # Pydantic models
+├── scraper.py             # Download + extraction
 ├── converter.py           # HTML → Markdown
-├── images.py              # Images + liens
-├── translator.py          # Traduction
-├── github_publisher.py    # Création repo + push
+├── images.py              # Images + links
+├── translator.py          # Translation
+├── github_publisher.py    # Repo creation + push
 └── pipeline.py            # Orchestration
 ```
 
 ## Pipeline
 
 ```
-URL → Scraping → Extraction contenu → Download images
-    → HTML → Markdown → Réécriture liens
-    → Traduction → Écriture fichiers
-    → Création repo GitHub → Commit + Push → URL repo
+URL → Scrape → Extract content → Download images
+    → HTML → Markdown → Rewrite links
+    → Translate → Write files
+    → Create GitHub repo → Commit + Push → Repo URL
 ```
 
-## Licence
+## License
 
 MIT
