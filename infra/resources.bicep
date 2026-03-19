@@ -37,7 +37,7 @@ resource containerAppEnv 'Microsoft.App/managedEnvironments@2024-03-01' = {
       destination: 'log-analytics'
       logAnalyticsConfiguration: {
         customerId: logAnalytics.properties.customerId
-        sharedKey: logAnalytics.listKeys().primarySharedAccessKey
+        sharedKey: logAnalytics.listKeys().primarySharedKey
       }
     }
   }
